@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Form Automator</title>
+    <style>
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            background-color: #f4f7f6; 
+            margin: 0; 
+        }
+        .container { 
+            text-align: center; 
+            background: white; 
+            padding: 40px; 
+            border-radius: 12px; 
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1); 
+            width: 90%;
+            max-width: 500px;
+        }
+        h1 { 
+            color: #333; 
+        }
+        p {
+            color: #555;
+        }
+        input[type="url"] { 
+            width: 90%; 
+            padding: 12px; 
+            margin-top: 20px; 
+            border: 1px solid #ccc; 
+            border-radius: 6px; 
+            font-size: 16px;
+        }
+        button { 
+            padding: 12px 25px; 
+            margin-top: 20px; 
+            border: none; 
+            background-color: #007bff; 
+            color: white; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-size: 16px; 
+            transition: background-color 0.2s;
+        }
+        button:hover { 
+            background-color: #0056b3; 
+        }
+        #status { 
+            margin-top: 20px; 
+            font-size: 1em; 
+            min-height: 20px; /* Prevents layout shift */
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Google Form Automator</h1>
+        <p>Enter a Google Form link to fill it with random answers.</p>
+        <input type="url" id="formUrlInput" placeholder="https://docs.google.com/forms/d/e/.../viewform" required>
+        <input type="number" id="submissionCountInput" placeholder="Number of submissions (e.g., 10)" value="10" style="margin-top: 10px;">
+        <button onclick="startAutomation()">Start Automation</button>
+        <div id="status"></div>
+    </div>
+
+    <script>
+        async function startAutomation() {
+            const formUrl = document.getElementById('formUrlInput').value;
+            // --- NEW: Get the number of submissions from the new input box ---
+            const submissionCount = document.getElementById('submissionCountInput').value;
+            const statusDiv = document.getElementById('status');
+            const button = document.querySelector('button');
+
+            if (!formUrl.includes('docs.google.com/forms')) {
+                statusDiv.innerText = 'Please enter a valid Google Form URL.';
+                statusDiv.style.color = 'red';
+                return;
+            }
+
+            statusDiv.innerText = 'Connecting to the server...';
+            statusDiv.style.color = 'blue';
+            button.disabled = true;
+
+            try {
+                const response = await fetch('/submit-form', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    // --- UPDATED: Send both the URL and the submission count ---
+                    body: JSON.stringify({ 
+                        form_url: formUrl,
+                        num_submissions: submissionCount 
+                    })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    statusDiv.innerText = result.message;
+                    statusDiv.style.color = 'green';
+                } else {
+                    statusDiv.innerText = `Error: ${result.message}`;
+                    statusDiv.style.color = 'red';
+                }
+
+            } catch (error) {
+                statusDiv.innerText = 'An unexpected error occurred. Could not connect to the server.';
+                statusDiv.style.color = 'red';
+            } finally {
+                button.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
